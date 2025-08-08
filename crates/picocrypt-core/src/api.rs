@@ -1,5 +1,6 @@
 use crate::header::Header;
 use crate::kdf::{Argon2Params, KeySchedule};
+use crate::rsdata::{RsCodec, RsConfig};
 use crate::progress::{Control, Progress};
 use anyhow::Result;
 use chacha20::{
@@ -158,6 +159,7 @@ pub fn encrypt<R: Read, W: Write, F: Fn(Progress) -> Control>(
     // Write provisional header (no MAC/tag yet)
     let head = hdr.encode();
     std::io::Write::write_all(dst, &head)?;
+    let _rs = RsCodec::new(&RsConfig { enabled: opts.reed_solomon, ..Default::default() });
     loop {
         let n = std::io::Read::read(src, &mut buf)?;
         if n == 0 {
@@ -165,6 +167,7 @@ pub fn encrypt<R: Read, W: Write, F: Fn(Progress) -> Control>(
         }
         let chunk = &mut buf[..n];
         cipher.apply_keystream(chunk);
+        // TODO: apply RS encode when rs.is_some()
         mac.update(chunk);
         std::io::Write::write_all(dst, chunk)?;
     }
