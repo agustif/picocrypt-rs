@@ -22,7 +22,7 @@ jobs:
         run: |
           for n in $(gh pr list --state open --json number,headRefName,mergeStateStatus --jq '.[] | select(.headRefName|startswith("agent/")) | select(.mergeStateStatus=="CLEAN") | .number'); do
             echo "Auto-merge (squash) PR #$n";
-            gh pr merge $n --squash --auto || true;
+            gh pr merge "$n" --squash --auto || true;
           done
 
   repair-conflicts:
@@ -36,8 +36,8 @@ jobs:
         run: |
           for br in $(gh pr list --state open --json headRefName,mergeStateStatus --jq '.[] | select(.headRefName|startswith("agent/")) | select(.mergeStateStatus=="DIRTY") | .headRefName'); do
             echo "Rebasing $br onto main";
-            git fetch origin $br main || true
-            git checkout -B $br origin/$br || continue
+            git fetch origin "$br" main || true
+            git checkout -B "$br" "origin/$br" || continue
             git rebase origin/main || (echo "rebase failed; skipping" && continue)
-            git push --force-with-lease origin $br || true
+            git push --force-with-lease origin "$br" || true
           done
