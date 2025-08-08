@@ -1,0 +1,43 @@
+name: Auto-merge and Conflict Repair
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  auto-merge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: cli/gh-action@v2
+      - name: Enable auto-merge for clean agent PRs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for n in $(gh pr list --state open --json number,headRefName,mergeStateStatus --jq '.[] | select(.headRefName|startswith("agent/")) | select(.mergeStateStatus=="CLEAN") | .number'); do
+            echo "Auto-merge (squash) PR #$n";
+            gh pr merge $n --squash --auto || true;
+          done
+
+  repair-conflicts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cli/gh-action@v2
+      - name: Attempt branch rebase for DIRTY agent PRs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for br in $(gh pr list --state open --json headRefName,mergeStateStatus --jq '.[] | select(.headRefName|startswith("agent/")) | select(.mergeStateStatus=="DIRTY") | .headRefName'); do
+            echo "Rebasing $br onto main";
+            git fetch origin $br main || true
+            git checkout -B $br origin/$br || continue
+            git rebase origin/main || (echo "rebase failed; skipping" && continue)
+            git push --force-with-lease origin $br || true
+          done
