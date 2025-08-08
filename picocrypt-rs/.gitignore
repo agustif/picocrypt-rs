@@ -1,0 +1,14 @@
+# Ignore Rust build artifacts
+/target/
+**/target/
+# Ignore incremental build caches
+**/target/debug/
+**/target/release/
+# Ignore rustdoc output
+**/target/doc/
+# Ignore generated fingerprints and timestamps
+**/.fingerprint/
+**/*.d
+**/*.timestamp
+# macOS
+.DS_Store
