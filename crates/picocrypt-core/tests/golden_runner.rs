@@ -4,6 +4,7 @@ use picocrypt_core::{
     progress::{Control, Progress},
     decrypt, encrypt, DecryptOptions, EncryptOptions,
 };
+use picocrypt_core::header::Header;
 use std::process::Command;
 
 #[derive(serde::Deserialize)]
@@ -11,6 +12,8 @@ struct CaseInput {
     path: String,
     data: String,
     encoding: Option<String>,
+    #[serde(default)]
+    generate_bytes: Option<usize>,
 }
 #[derive(serde::Deserialize)]
 struct CaseOpts {
@@ -32,9 +35,16 @@ fn write_inputs(dir: &Path, inputs: &[CaseInput]) {
         if let Some(parent) = target.parent() {
             fs::create_dir_all(parent).unwrap();
         }
-        let bytes = match inp.encoding.as_deref() {
-            Some("base64") => base64::decode(&inp.data).unwrap(),
-            _ => inp.data.as_bytes().to_vec(),
+        let bytes = if let Some(n) = inp.generate_bytes {
+            // Generate deterministic pattern
+            let mut v = vec![0u8; n];
+            for (i, b) in v.iter_mut().enumerate() { *b = (i as u8).wrapping_mul(31).wrapping_add(7); }
+            v
+        } else {
+            match inp.encoding.as_deref() {
+                Some("base64") => base64::decode(&inp.data).unwrap(),
+                _ => inp.data.as_bytes().to_vec(),
+            }
         };
         let mut f = fs::File::create(&target).unwrap();
         f.write_all(&bytes).unwrap();
@@ -104,6 +114,15 @@ fn run_golden_simple_encrypt() {
     let enc_path = tmp.path().join("input.txt.pcv");
     fs::write(&enc_path, &enc).unwrap();
 
+    // Verify header flags and comments
+    let (hdr, _off) = Header::decode(&enc).unwrap();
+    let flags = hdr.flags[0];
+    assert_eq!((flags & 0b0001) != 0, case.options.paranoid);
+    assert_eq!((flags & 0b0010) != 0, case.options.reed_solomon);
+    assert_eq!((flags & 0b0100) != 0, case.options.deniable);
+    assert_eq!((flags & 0b1000) != 0, case.options.keyfile_ordered);
+    assert_eq!(hdr.comments, case.options.comments);
+
     let mut dec = Vec::new();
     let dopts = DecryptOptions::default();
     let mut enc_in = enc.as_slice();
@@ -124,6 +143,8 @@ fn run_golden_variants() {
         "paranoid",
         "rs-on",
         "deniable",
+        "empty-file",
+        "large-256k",
     ] {
         let base = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../testdata/golden/{}", case_dir));
         let case_path = base.join("case.json");

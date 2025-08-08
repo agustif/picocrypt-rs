@@ -51,14 +51,16 @@ pub fn encode_frame(rs: &ReedSolomon, data: &[u8]) -> Vec<u8> {
         shards[i][..chunk.len()].copy_from_slice(chunk);
     }
     rs.encode(&mut shards).expect("rs encode");
-    let mut out = Vec::with_capacity(4 + total_shards * shard_size);
-    out.extend_from_slice(&(u32::try_from(data.len()).unwrap_or(u32::MAX)).to_be_bytes());
+    let mut out = Vec::with_capacity(8 + total_shards * shard_size);
+    let len_u32 = u32::try_from(data.len()).unwrap_or(u32::MAX);
+    out.extend_from_slice(&len_u32.to_be_bytes());
+    out.extend_from_slice(&(u32::try_from(shard_size).unwrap_or(u32::MAX)).to_be_bytes());
     for s in shards { out.extend_from_slice(&s); }
     out
 }
 
 pub struct RsFrameParser {
-    rs: ReedSolomon,
+    pub rs: ReedSolomon,
     buf: Vec<u8>,
 }
 
@@ -89,4 +91,32 @@ impl RsFrameParser {
             output.truncate(output.len() - (k * shard_size - len));
         }
     }
+}
+
+#[must_use]
+pub fn frame_size_from_prefix(rs: &ReedSolomon, buf: &[u8]) -> Option<usize> {
+    if buf.len() < 8 { return None; }
+    let len = u32::from_be_bytes([buf[0], buf[1], buf[2], buf[3]]) as usize;
+    let shard_size = u32::from_be_bytes([buf[4], buf[5], buf[6], buf[7]]) as usize;
+    let k = rs.data_shard_count();
+    let m = rs.parity_shard_count();
+    Some(8 + (k + m) * shard_size)
+}
+
+pub fn decode_frame(rs: &ReedSolomon, frame: &[u8], output: &mut Vec<u8>) {
+    let len = u32::from_be_bytes([frame[0], frame[1], frame[2], frame[3]]) as usize;
+    let shard_size = u32::from_be_bytes([frame[4], frame[5], frame[6], frame[7]]) as usize;
+    let k = rs.data_shard_count();
+    let m = rs.parity_shard_count();
+    let mut shards: Vec<Option<Vec<u8>>> = (0..k + m).map(|_| Some(vec![0u8; shard_size])).collect();
+    let mut off = 8;
+    for i in 0..k + m {
+        if let Some(ref mut s) = shards[i] {
+            s.copy_from_slice(&frame[off..off + shard_size]);
+        }
+        off += shard_size;
+    }
+    rs.reconstruct(&mut shards).expect("rs reconstruct");
+    for i in 0..k { if let Some(ref s) = shards[i] { output.extend_from_slice(s); } }
+    output.truncate(output.len() - (k * shard_size - len));
 }

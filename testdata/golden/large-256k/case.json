@@ -1,0 +1,1 @@
+{"name":"large-256k","mode":"encrypt","password":"password","options":{"paranoid":false,"reed_solomon":true,"deniable":false,"comments":"","keyfiles":[],"keyfile_ordered":false,"profile":"CompatV1"},"inputs":[{"path":"input.txt","data":"","generate_bytes":262144}],"expect":{}}

@@ -1,0 +1,1 @@
+{"name":"keyfiles-ordered","mode":"encrypt","password":"password","options":{"paranoid":false,"reed_solomon":false,"deniable":false,"comments":"","keyfiles":["kf1","kf2"],"keyfile_ordered":true,"profile":"CompatV1"},"inputs":[{"path":"input.txt","data":"hello"}],"expect":{}}

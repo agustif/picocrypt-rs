@@ -1,0 +1,1 @@
+{"name":"empty-file","mode":"encrypt","password":"password","options":{"paranoid":false,"reed_solomon":false,"deniable":false,"comments":"","keyfiles":[],"keyfile_ordered":false,"profile":"CompatV1"},"inputs":[{"path":"input.txt","data":""}],"expect":{}}
