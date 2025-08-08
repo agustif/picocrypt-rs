@@ -18,3 +18,4 @@
 - [ ] Benchmarks
 - [ ] Fuzz targets (header decode, RS)
 - [ ] CI (fmt, clippy, tests, minimal-versions)
+- [ ] Action linting for GitHub workflows
