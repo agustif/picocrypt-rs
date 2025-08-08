@@ -14,6 +14,8 @@ use rand::rngs::OsRng;
 use rand::RngCore;
 use std::io::{Read, Write};
 
+const REKEY_INTERVAL_BYTES: u64 = 60 * 1024 * 1024 * 1024; // 60 GiB
+
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 pub enum Profile {
     CompatV1,
@@ -160,6 +162,7 @@ pub fn encrypt<R: Read, W: Write, F: Fn(Progress) -> Control>(
     let head = hdr.encode();
     std::io::Write::write_all(dst, &head)?;
     let _rs = RsCodec::new(&RsConfig { enabled: opts.reed_solomon, ..Default::default() });
+    let mut total_bytes: u64 = 0;
     loop {
         let n = std::io::Read::read(src, &mut buf)?;
         if n == 0 {
@@ -170,6 +173,18 @@ pub fn encrypt<R: Read, W: Write, F: Fn(Progress) -> Control>(
         // TODO: apply RS encode when rs.is_some()
         mac.update(chunk);
         std::io::Write::write_all(dst, chunk)?;
+        total_bytes = total_bytes.saturating_add(n as u64);
+        if total_bytes >= REKEY_INTERVAL_BYTES {
+            // Rekey: derive a new nonce by hashing the previous nonce
+            let mut hasher = Sha3_512::new();
+            hasher.update(hdr.xchacha_nonce);
+            let digest = hasher.finalize();
+            let mut new_nonce = [0u8; 24];
+            new_nonce.copy_from_slice(&digest[..24]);
+            hdr.xchacha_nonce = new_nonce;
+            cipher = XChaCha20::new((&ks.cipher_key).into(), (&hdr.xchacha_nonce).into());
+            total_bytes = 0;
+        }
     }
     let tag = mac.finalize().into_bytes();
     std::io::Write::write_all(dst, &tag)?;
@@ -204,7 +219,7 @@ pub fn decrypt<R: Read, W: Write, F: Fn(Progress) -> Control>(
     let mut all = Vec::with_capacity(13 + rest.len());
     all.extend_from_slice(&head_fixed);
     all.extend_from_slice(&rest);
-    let (hdr, _) = Header::decode(&all).map_err(|e| anyhow::anyhow!(e))?;
+    let (mut hdr, _) = Header::decode(&all).map_err(|e| anyhow::anyhow!(e))?;
     // Derive and decrypt
     let ks = KeySchedule::derive(password, &hdr.argon2_salt, &hdr.hkdf_salt, Argon2Params::compat_v1_normal());
     let mut cipher = XChaCha20::new((&ks.cipher_key).into(), (&hdr.xchacha_nonce).into());
@@ -212,6 +227,7 @@ pub fn decrypt<R: Read, W: Write, F: Fn(Progress) -> Control>(
     let mut mac = HmacSha3_512::new_from_slice(&ks.mac_key).expect("mac key");
     // Stream until final 64B tag
     let mut tail = Vec::new();
+    let mut total_bytes: u64 = 0;
     loop {
         let n = std::io::Read::read(src, &mut buf)?;
         if n == 0 {
@@ -226,6 +242,17 @@ pub fn decrypt<R: Read, W: Write, F: Fn(Progress) -> Control>(
             cipher.apply_keystream(&mut data_owned);
             std::io::Write::write_all(dst, &data_owned)?;
             tail = keep.to_vec();
+            total_bytes = total_bytes.saturating_add(data_owned.len() as u64);
+            if total_bytes >= REKEY_INTERVAL_BYTES {
+                let mut hasher = Sha3_512::new();
+                hasher.update(hdr.xchacha_nonce);
+                let digest = hasher.finalize();
+                let mut new_nonce = [0u8; 24];
+                new_nonce.copy_from_slice(&digest[..24]);
+                hdr.xchacha_nonce = new_nonce;
+                cipher = XChaCha20::new((&ks.cipher_key).into(), (&hdr.xchacha_nonce).into());
+                total_bytes = 0;
+            }
         }
     }
     if tail.len() != 64 { anyhow::bail!("truncated: missing tag"); }
