@@ -2,6 +2,9 @@
 
 Clean-room, Rust-first library compatible with Picocrypt v1 volumes, with an optional Enhanced profile for future improvements.
 
+### Warning
+- This codebase was vibe-coded in roughly 2 hours by ChatGPT‑5 as a proof of concept. It has NOT undergone peer review, security audit, or extensive real-world usage. Do not use it for serious or sensitive data yet. Treat it as a fun side project until it passes community review and rigorous testing.
+
 - Doc-driven: see `docs/` for architecture, status, and roadmap
 - Schema-driven: see `schemas/` for JSON schemas of option types
 - TDD baseline: workspace builds; test harness scaffold present
