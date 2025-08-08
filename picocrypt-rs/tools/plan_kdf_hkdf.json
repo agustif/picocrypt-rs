@@ -1,0 +1,9 @@
+{
+  "id": "core-kdf-hkdf",
+  "type": "group",
+  "mode": "sequential",
+  "execution": "self",
+  "tasks": [
+    { "id": "tests-kdf", "type": "shell", "cmd": "cargo test -p picocrypt-core kdf -- --nocapture" }
+  ]
+}

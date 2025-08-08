@@ -1,0 +1,26 @@
+{
+  "id": "picocrypt-rs-bootstrap",
+  "type": "group",
+  "mode": "sequential",
+  "tasks": [
+    { "id": "echo-start", "type": "shell", "cmd": "echo starting bootstrap for picocrypt-rs" },
+    {
+      "id": "checks",
+      "type": "group",
+      "mode": "parallel",
+      "tasks": [
+        { "id": "rustc-version", "type": "shell", "cmd": "rustc --version" },
+        { "id": "cargo-version", "type": "shell", "cmd": "cargo --version" }
+      ]
+    },
+    {
+      "id": "workspace-build",
+      "type": "group",
+      "mode": "sequential",
+      "tasks": [
+        { "id": "cargo-test", "type": "shell", "cmd": "cargo test", "cwd": "." }
+      ]
+    },
+    { "id": "echo-done", "type": "shell", "cmd": "echo bootstrap done" }
+  ]
+}

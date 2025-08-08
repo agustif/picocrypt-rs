@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/picocrypt/golden_case.schema.json",
+  "type": "object",
+  "properties": {
+    "name": { "type": "string" },
+    "mode": { "enum": ["encrypt", "decrypt"] },
+    "password": { "type": "string" },
+    "options": { "$ref": "encrypt_options.schema.json" },
+    "inputs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": { "type": "string" },
+          "data": { "type": "string" },
+          "encoding": { "enum": ["raw", "base64"] }
+        },
+        "required": ["path", "data"],
+        "additionalProperties": false
+      }
+    },
+    "expect": {
+      "type": "object",
+      "properties": {
+        "header": {
+          "type": "object",
+          "properties": {
+            "version_prefix": { "type": "string" },
+            "flags": { "type": "array", "items": { "type": "integer" } }
+          },
+          "additionalProperties": true
+        },
+        "outputs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path_suffix": { "type": "string" },
+              "exists": { "type": "boolean" }
+            },
+            "required": ["path_suffix", "exists"],
+            "additionalProperties": false
+          }
+        }
+      }
+    }
+  },
+  "required": ["name", "mode", "password", "options", "inputs", "expect"],
+  "additionalProperties": false
+}

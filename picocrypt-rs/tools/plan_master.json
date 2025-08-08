@@ -1,0 +1,13 @@
+{
+  "id": "picocrypt-master",
+  "type": "group",
+  "mode": "sequential",
+  "tasks": [
+    { "id": "bootstrap", "type": "group", "mode": "sequential", "tasks": [ { "id": "run-bootstrap", "type": "group", "execution": "self", "mode": "sequential", "tasks": [ { "id": "call-bootstrap-plan", "type": "shell", "cmd": "./agent run --json tools/plan_bootstrap.json" } ] } ] },
+    { "id": "parallel-core", "type": "group", "mode": "parallel", "tasks": [
+      { "id": "hdr", "type": "group", "execution": "self", "mode": "sequential", "tasks": [ { "id": "call-core-header", "type": "shell", "cmd": "./agent run --json tools/plan_core_header.json" } ] },
+      { "id": "rsdata", "type": "group", "execution": "self", "mode": "sequential", "tasks": [ { "id": "call-core-rsdata", "type": "shell", "cmd": "./agent run --json tools/plan_core_rs_data.json" } ] },
+      { "id": "facade", "type": "group", "execution": "self", "mode": "sequential", "tasks": [ { "id": "call-facade", "type": "shell", "cmd": "./agent run --json tools/plan_facade.json" } ] }
+    ]}
+  ]
+}

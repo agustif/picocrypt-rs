@@ -1,0 +1,26 @@
+{
+  "$schema": "https://example.com/picocrypt/golden_case.schema.json",
+  "name": "placeholder",
+  "mode": "encrypt",
+  "password": "password",
+  "options": {
+    "paranoid": false,
+    "reed_solomon": false,
+    "deniable": false,
+    "comments": "hello",
+    "keyfiles": [],
+    "keyfile_ordered": false,
+    "zip": null,
+    "split": null,
+    "profile": "CompatV1"
+  },
+  "inputs": [
+    { "path": "input.bin", "data": "aGVsbG8=", "encoding": "base64" }
+  ],
+  "expect": {
+    "header": { "version_prefix": "v1.", "flags": [0,0,0,0] },
+    "outputs": [
+      { "path_suffix": ".pcv", "exists": true }
+    ]
+  }
+}

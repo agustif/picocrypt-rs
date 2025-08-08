@@ -1,0 +1,10 @@
+{
+  "id": "core-mac-cipher",
+  "type": "group",
+  "mode": "sequential",
+  "execution": "self",
+  "tasks": [
+    { "id": "tests-mac", "type": "shell", "cmd": "cargo test -p picocrypt-core mac -- --nocapture" },
+    { "id": "tests-cipher", "type": "shell", "cmd": "cargo test -p picocrypt-core cipher -- --nocapture" }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/picocrypt/decrypt_options.schema.json",
+  "title": "DecryptOptions",
+  "type": "object",
+  "properties": {
+    "force_decrypt": { "type": "boolean" },
+    "auto_unzip": { "type": "boolean" },
+    "same_level": { "type": "boolean" },
+    "fast_decode_first": { "type": "boolean" }
+  },
+  "required": ["force_decrypt", "auto_unzip", "same_level", "fast_decode_first"],
+  "additionalProperties": false
+}

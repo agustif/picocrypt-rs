@@ -1,0 +1,13 @@
+{
+  "id": "golden-parallel",
+  "type": "group",
+  "mode": "parallel",
+  "tasks": [
+    { "id": "case-1-basic", "type": "shell", "cmd": "PICOCRYPT_GO=$PICOCRYPT_GO cargo test -p picocrypt-core golden::basic -- --nocapture" },
+    { "id": "case-2-rs", "type": "shell", "cmd": "PICOCRYPT_GO=$PICOCRYPT_GO cargo test -p picocrypt-core golden::rs -- --nocapture" },
+    { "id": "case-3-paranoid", "type": "shell", "cmd": "PICOCRYPT_GO=$PICOCRYPT_GO cargo test -p picocrypt-core golden::paranoid -- --nocapture" },
+    { "id": "case-4-keyfiles", "type": "shell", "cmd": "PICOCRYPT_GO=$PICOCRYPT_GO cargo test -p picocrypt-core golden::keyfiles -- --nocapture" },
+    { "id": "case-5-deniable", "type": "shell", "cmd": "PICOCRYPT_GO=$PICOCRYPT_GO cargo test -p picocrypt-core golden::deniable -- --nocapture" },
+    { "id": "case-6-split", "type": "shell", "cmd": "PICOCRYPT_GO=$PICOCRYPT_GO cargo test -p picocrypt-core golden::split -- --nocapture" }
+  ]
+}

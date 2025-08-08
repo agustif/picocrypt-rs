@@ -1,0 +1,10 @@
+{
+  "id": "core-split-zip",
+  "type": "group",
+  "mode": "sequential",
+  "execution": "self",
+  "tasks": [
+    { "id": "tests-split", "type": "shell", "cmd": "cargo test -p picocrypt-core split -- --nocapture" },
+    { "id": "tests-zip", "type": "shell", "cmd": "cargo test -p picocrypt-core zip -- --nocapture" }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "id": "facade",
+  "type": "group",
+  "mode": "sequential",
+  "execution": "self",
+  "tasks": [
+    { "id": "tests-facade", "type": "shell", "cmd": "cargo test -p picocrypt -- --nocapture" }
+  ]
+}

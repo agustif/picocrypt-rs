@@ -1,0 +1,11 @@
+{
+  "id": "core-header-codec",
+  "type": "group",
+  "mode": "sequential",
+  "execution": "self",
+  "tasks": [
+    { "id": "fmt", "type": "shell", "cmd": "cargo fmt --all" },
+    { "id": "tests-header", "type": "shell", "cmd": "cargo test -p picocrypt-core header -- --nocapture" },
+    { "id": "tests-header-any", "type": "shell", "cmd": "cargo test -p picocrypt-core -- --list | grep -i header || true" }
+  ]
+}

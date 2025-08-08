@@ -1,0 +1,11 @@
+{
+  "id": "core-header",
+  "type": "group",
+  "mode": "sequential",
+  "execution": "self",
+  "tasks": [
+    { "id": "fmt", "type": "shell", "cmd": "cargo fmt --all" },
+    { "id": "clippy", "type": "shell", "cmd": "cargo clippy -p picocrypt-core -- -D warnings" },
+    { "id": "tests", "type": "shell", "cmd": "cargo test -p picocrypt-core -- --nocapture", "cwd": "." }
+  ]
+}

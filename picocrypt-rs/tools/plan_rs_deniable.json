@@ -1,0 +1,10 @@
+{
+  "id": "core-rs-deniable",
+  "type": "group",
+  "mode": "sequential",
+  "execution": "self",
+  "tasks": [
+    { "id": "tests-rsdata", "type": "shell", "cmd": "cargo test -p picocrypt-core rs -- --nocapture" },
+    { "id": "tests-deniable", "type": "shell", "cmd": "cargo test -p picocrypt-core deniable -- --nocapture" }
+  ]
+}

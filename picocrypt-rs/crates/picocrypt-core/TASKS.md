@@ -1,0 +1,47 @@
+# TASKS (picocrypt-core)
+
+- [~] API & contracts
+  - [x] Public API stubs
+  - [x] Progress hook types
+  - [ ] Error taxonomy finalized
+- [ ] Header codec
+  - [ ] RS parameters and encoder/decoder
+  - [ ] Offsets and comments encoding (1->3 bytes)
+  - [ ] Flags packing/unpacking
+  - [ ] Read/write tests, corruption tests
+- [ ] KDF/HKDF
+  - [ ] Argon2id params (normal/paranoid)
+  - [ ] HKDF-SHA3-256 subkeys
+  - [ ] Tests with vectors
+- [ ] MACs
+  - [ ] BLAKE2b-512 keyed
+  - [ ] HMAC-SHA3-512
+  - [ ] Auth tests
+- [ ] Cipher cascade
+  - [ ] XChaCha20 streaming
+  - [ ] Serpent-CTR+XChaCha20 (paranoid)
+  - [ ] 60 GiB rekey (HKDF)
+  - [ ] Tests
+- [ ] RS over data
+  - [ ] 128->136 per block
+  - [ ] PKCS#7 pad flag semantics
+  - [ ] Fast-decode pass, slow rebuild on MAC fail
+  - [ ] Tests including corruption + force_decrypt
+- [ ] Deniability
+  - [ ] Wrapper writer (salt|nonce|stream)
+  - [ ] Unwrap + header re-parse
+  - [ ] Rekey via sha3(nonce)[:24]
+  - [ ] Tests
+- [ ] Split/Combine
+  - [ ] Writer split `.pcv.N` with `.incomplete` rename
+  - [ ] Recombine detection + temp handling
+  - [ ] Tests
+- [ ] Zip wrapper
+  - [ ] Streaming zip combine (deflate optional)
+  - [ ] Encrypted temp at rest (ChaCha20)
+  - [ ] Guarded unzip (no `..`)
+  - [ ] Tests
+- [ ] Hygiene
+  - [ ] Zeroize secrets
+  - [ ] Subtle constant-time compares
+  - [ ] Cancellation cleanup

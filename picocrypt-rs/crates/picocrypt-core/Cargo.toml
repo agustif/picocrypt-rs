@@ -1,0 +1,32 @@
+[package]
+name = "picocrypt-core"
+version = "0.1.0"
+edition = "2021"
+description = "Core streaming cryptography, header codec, RS, deniability, split/combine"
+license = "Apache-2.0 OR MIT"
+
+[dependencies]
+anyhow.workspace = true
+thiserror.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+zeroize.workspace = true
+blake2.workspace = true
+sha3.workspace = true
+hkdf.workspace = true
+hmac.workspace = true
+chacha20.workspace = true
+cipher = "0.4"
+serpent = "0.2"
+argon2.workspace = true
+rand.workspace = true
+subtle.workspace = true
+reed-solomon-erasure.workspace = true
+zip.workspace = true
+tempfile.workspace = true
+rayon.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+proptest = "1"
+base64 = "0.22"

@@ -1,0 +1,9 @@
+{
+  "id": "core-rs-data",
+  "type": "group",
+  "mode": "sequential",
+  "execution": "self",
+  "tasks": [
+    { "id": "tests-rsdata", "type": "shell", "cmd": "cargo test -p picocrypt-core rsdata -- --nocapture" }
+  ]
+}

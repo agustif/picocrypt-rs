@@ -1,0 +1,17 @@
+[package]
+name = "picocrypt"
+version = "0.1.0"
+edition = "2021"
+description = "High-level file APIs and CLI/FFI surfaces"
+license = "Apache-2.0 OR MIT"
+
+[dependencies]
+picocrypt-core = { path = "../picocrypt-core" }
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+
+[features]
+cli = []
+ffi = []
