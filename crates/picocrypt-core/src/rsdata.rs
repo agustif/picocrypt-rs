@@ -23,6 +23,17 @@ impl RsCodec {
         if !cfg.enabled { return None; }
         Some(Self { rs: ReedSolomon::new(cfg.data_shards, cfg.parity_shards).ok()? })
     }
+
+    #[must_use]
+    pub fn encode_bytes(&self, data: &[u8]) -> Vec<u8> { encode_frame(&self.rs, data) }
+
+    /// # Panics
+    /// Panics if RS instance cannot be reconstructed (should not happen with valid params).
+    #[must_use]
+    pub fn parser(&self) -> RsFrameParser {
+        let rs = ReedSolomon::new(self.rs.data_shard_count(), self.rs.parity_shard_count()).expect("rs new");
+        RsFrameParser::new(rs)
+    }
 }
 
 /// Encode a frame with Reed–Solomon parity.

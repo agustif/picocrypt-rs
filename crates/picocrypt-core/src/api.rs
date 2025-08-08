@@ -161,7 +161,7 @@ pub fn encrypt<R: Read, W: Write, F: Fn(Progress) -> Control>(
     // Write provisional header (no MAC/tag yet)
     let head = hdr.encode();
     std::io::Write::write_all(dst, &head)?;
-    let _rs = RsCodec::new(&RsConfig { enabled: opts.reed_solomon, ..Default::default() });
+    let rs = RsCodec::new(&RsConfig { enabled: opts.reed_solomon, ..Default::default() });
     let mut total_bytes: u64 = 0;
     loop {
         let n = std::io::Read::read(src, &mut buf)?;
@@ -170,9 +170,14 @@ pub fn encrypt<R: Read, W: Write, F: Fn(Progress) -> Control>(
         }
         let chunk = &mut buf[..n];
         cipher.apply_keystream(chunk);
-        // TODO: apply RS encode when rs.is_some()
-        mac.update(chunk);
-        std::io::Write::write_all(dst, chunk)?;
+        if let Some(ref rs_codec) = rs {
+            let framed = rs_codec.encode_bytes(chunk);
+            mac.update(&framed);
+            std::io::Write::write_all(dst, &framed)?;
+        } else {
+            mac.update(chunk);
+            std::io::Write::write_all(dst, chunk)?;
+        }
         total_bytes = total_bytes.saturating_add(n as u64);
         if total_bytes >= REKEY_INTERVAL_BYTES {
             // Rekey: derive a new nonce by hashing the previous nonce
@@ -228,6 +233,7 @@ pub fn decrypt<R: Read, W: Write, F: Fn(Progress) -> Control>(
     // Stream until final 64B tag
     let mut tail = Vec::new();
     let mut total_bytes: u64 = 0;
+    let mut rs_parser = RsCodec::new(&RsConfig { enabled: (hdr.flags[0] & (1 << 1)) != 0, ..Default::default() }).map(|c| c.parser());
     loop {
         let n = std::io::Read::read(src, &mut buf)?;
         if n == 0 {
@@ -238,11 +244,19 @@ pub fn decrypt<R: Read, W: Write, F: Fn(Progress) -> Control>(
             let cutoff = tail.len() - 64;
             let (data, keep) = tail.split_at(cutoff);
             mac.update(data);
-            let mut data_owned = data.to_vec();
-            cipher.apply_keystream(&mut data_owned);
-            std::io::Write::write_all(dst, &data_owned)?;
+            if let Some(ref mut parser) = rs_parser {
+                let mut enc = Vec::new();
+                parser.push_and_decode(data, &mut enc);
+                cipher.apply_keystream(&mut enc);
+                std::io::Write::write_all(dst, &enc)?;
+                total_bytes = total_bytes.saturating_add(enc.len() as u64);
+            } else {
+                let mut data_owned = data.to_vec();
+                cipher.apply_keystream(&mut data_owned);
+                std::io::Write::write_all(dst, &data_owned)?;
+                total_bytes = total_bytes.saturating_add(data_owned.len() as u64);
+            }
             tail = keep.to_vec();
-            total_bytes = total_bytes.saturating_add(data_owned.len() as u64);
             if total_bytes >= REKEY_INTERVAL_BYTES {
                 let mut hasher = Sha3_512::new();
                 hasher.update(hdr.xchacha_nonce);
