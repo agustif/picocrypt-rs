@@ -8,7 +8,9 @@ use chacha20::{
 };
 use hmac::{Hmac, Mac};
 use serde::{Deserialize, Serialize};
-use sha3::Sha3_512;
+use sha3::{Digest, Sha3_256, Sha3_512};
+use rand::rngs::OsRng;
+use rand::RngCore;
 use std::io::{Read, Write};
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
@@ -112,8 +114,43 @@ pub fn encrypt<R: Read, W: Write, F: Fn(Progress) -> Control>(
     } else {
         Argon2Params::compat_v1_normal()
     };
-    let hdr = Header::default();
+    let mut hdr = Header { version: "PCV1".to_string(), comments: String::new(), ..Default::default() };
+    hdr.comments.clone_from(&opts.comments);
+    hdr.flags[0] = u8::from(opts.paranoid)
+        | (u8::from(opts.reed_solomon) << 1)
+        | (u8::from(opts.deniable) << 2)
+        | (u8::from(opts.keyfile_ordered) << 3);
+    OsRng.fill_bytes(&mut hdr.argon2_salt);
+    OsRng.fill_bytes(&mut hdr.hkdf_salt);
+    OsRng.fill_bytes(&mut hdr.serpent_iv);
+    OsRng.fill_bytes(&mut hdr.xchacha_nonce);
     let ks = KeySchedule::derive(password, &hdr.argon2_salt, &hdr.hkdf_salt, params);
+    // Fill header key hashes
+    let mut h512 = Sha3_512::new();
+    h512.update(ks.master);
+    let kh = h512.finalize();
+    hdr.key_hash_sha3_512.copy_from_slice(&kh);
+    if !opts.keyfiles.is_empty() {
+        if opts.keyfile_ordered {
+            let mut hasher = Sha3_256::new();
+            for p in &opts.keyfiles {
+                let data = std::fs::read(p)?;
+                hasher.update(&data);
+            }
+            let out = hasher.finalize();
+            hdr.keyfile_hash_sha3_256.copy_from_slice(&out);
+        } else {
+            let mut acc = [0u8; 32];
+            for p in &opts.keyfiles {
+                let data = std::fs::read(p)?;
+                let mut h = Sha3_256::new();
+                h.update(&data);
+                let d = h.finalize();
+                for (i, b) in d.iter().enumerate() { acc[i] ^= *b; }
+            }
+            hdr.keyfile_hash_sha3_256.copy_from_slice(&acc);
+        }
+    }
     // Encrypt
     let mut cipher = XChaCha20::new((&ks.cipher_key).into(), (&hdr.xchacha_nonce).into());
     let mut buf = [0u8; 8192];
