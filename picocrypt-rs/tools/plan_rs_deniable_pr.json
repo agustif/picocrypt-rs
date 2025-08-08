@@ -1,0 +1,11 @@
+{
+  "id": "core-rs-deniable-pr",
+  "type": "group",
+  "mode": "sequential",
+  "tasks": [
+    { "id": "branch", "type": "shell", "cmd": "BR=agent/core-rs-deniable/$(date +%Y%m%d-%H%M%S); git checkout -b \"$BR\" || git checkout \"$BR\"" },
+    { "id": "run", "type": "shell", "cmd": "./agent run --json tools/plan_rs_deniable.json" },
+    { "id": "commit", "type": "shell", "cmd": "git add -A; if [ -n \"$(git status --porcelain)\" ]; then git commit -m 'chore(core-rs-deniable): fmt/test updates via agent'; else echo 'No changes to commit'; fi" },
+    { "id": "push-pr", "type": "shell", "cmd": "if gh auth status >/dev/null 2>&1; then git push -u origin HEAD; gh pr create --title 'Agent: RS/Deniable checks' --body 'Automated plan for RS-data and deniable mode checks (tests). If there are code edits, they were applied automatically.' --draft; else echo 'GitHub auth not configured; skipping PR creation.'; fi" }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "id": "core-header-pr",
+  "type": "group",
+  "mode": "sequential",
+  "tasks": [
+    { "id": "branch", "type": "shell", "cmd": "BR=agent/core-header/$(date +%Y%m%d-%H%M%S); git checkout -b \"$BR\" || git checkout \"$BR\"" },
+    { "id": "run", "type": "shell", "cmd": "./agent run --json tools/plan_header_codec.json" },
+    { "id": "commit", "type": "shell", "cmd": "git add -A; if [ -n \"$(git status --porcelain)\" ]; then git commit -m 'chore(core-header): fmt/test updates via agent'; else echo 'No changes to commit'; fi" },
+    { "id": "push-pr", "type": "shell", "cmd": "if gh auth status >/dev/null 2>&1; then git push -u origin HEAD; gh pr create --title 'Agent: core header checks' --body 'Automated plan for core header codec checks (fmt/tests). If there are code edits, they were applied automatically.' --draft; else echo 'GitHub auth not configured; skipping PR creation.'; fi" }
+  ]
+}

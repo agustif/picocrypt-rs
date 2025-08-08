@@ -1,0 +1,16 @@
+{
+  "id": "picocrypt-plans-all-pr",
+  "type": "group",
+  "mode": "sequential",
+  "tasks": [
+    { "id": "bootstrap", "type": "shell", "cmd": "./agent run --json tools/plan_bootstrap.json" },
+    { "id": "fanout", "type": "group", "mode": "parallel", "tasks": [
+      { "id": "hdr-pr", "type": "shell", "cmd": "./agent run --json tools/plan_header_codec_pr.json" },
+      { "id": "kdf-pr", "type": "shell", "cmd": "./agent run --json tools/plan_kdf_hkdf_pr.json" },
+      { "id": "mac-cipher-pr", "type": "shell", "cmd": "./agent run --json tools/plan_mac_cipher_pr.json" },
+      { "id": "rs-deniable-pr", "type": "shell", "cmd": "./agent run --json tools/plan_rs_deniable_pr.json" },
+      { "id": "split-zip-pr", "type": "shell", "cmd": "./agent run --json tools/plan_split_zip_pr.json" }
+    ]},
+    { "id": "golden-parallel", "type": "shell", "cmd": "./agent run --json tools/plan_golden_parallel.json" }
+  ]
+}
