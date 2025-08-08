@@ -24,3 +24,58 @@ impl RsCodec {
         Some(Self { rs: ReedSolomon::new(cfg.data_shards, cfg.parity_shards).ok()? })
     }
 }
+
+/// Encode a frame with Reed–Solomon parity.
+///
+/// # Panics
+/// Panics if encoding fails due to invalid RS parameters.
+pub fn encode_frame(rs: &ReedSolomon, data: &[u8]) -> Vec<u8> {
+    let k = rs.data_shard_count();
+    let m = rs.parity_shard_count();
+    let shard_size = data.len().div_ceil(k);
+    let total_shards = k + m;
+    let mut shards: Vec<Vec<u8>> = (0..total_shards).map(|_| vec![0u8; shard_size]).collect();
+    // fill data shards
+    for (i, chunk) in data.chunks(shard_size).enumerate() {
+        shards[i][..chunk.len()].copy_from_slice(chunk);
+    }
+    rs.encode(&mut shards).expect("rs encode");
+    let mut out = Vec::with_capacity(4 + total_shards * shard_size);
+    out.extend_from_slice(&(u32::try_from(data.len()).unwrap_or(u32::MAX)).to_be_bytes());
+    for s in shards { out.extend_from_slice(&s); }
+    out
+}
+
+pub struct RsFrameParser {
+    rs: ReedSolomon,
+    buf: Vec<u8>,
+}
+
+impl RsFrameParser {
+    pub fn new(rs: ReedSolomon) -> Self { Self { rs, buf: Vec::new() } }
+    /// # Panics
+    /// Panics if RS reconstruction fails due to invalid shard data.
+    pub fn push_and_decode(&mut self, input: &[u8], output: &mut Vec<u8>) {
+        self.buf.extend_from_slice(input);
+        loop {
+            if self.buf.len() < 4 { break; }
+            let len = u32::from_be_bytes([self.buf[0], self.buf[1], self.buf[2], self.buf[3]]) as usize;
+            let k = self.rs.data_shard_count();
+            let m = self.rs.parity_shard_count();
+            let shard_size = len.div_ceil(k);
+            let total = (k + m) * shard_size;
+            if self.buf.len() < 4 + total { break; }
+            let mut shards: Vec<Vec<u8>> = (0..k + m).map(|_| vec![0u8; shard_size]).collect();
+            let mut off = 4;
+            for s in shards.iter_mut().take(k + m) {
+                s.copy_from_slice(&self.buf[off..off + shard_size]);
+                off += shard_size;
+            }
+            self.buf.drain(0..off);
+            let mut shard_opts: Vec<Option<Vec<u8>>> = shards.into_iter().map(Some).collect();
+            self.rs.reconstruct(&mut shard_opts).expect("rs reconstruct");
+            for s in shard_opts.iter().take(k).flatten() { output.extend_from_slice(s); }
+            output.truncate(output.len() - (k * shard_size - len));
+        }
+    }
+}
