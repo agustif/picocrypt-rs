@@ -2,7 +2,7 @@ use std::{fs, io::Write, path::Path};
 
 use picocrypt_core::{
     progress::{Control, Progress},
-    DecryptOptions, EncryptOptions,
+    decrypt, encrypt, DecryptOptions, EncryptOptions,
 };
 
 #[derive(serde::Deserialize)]
@@ -41,8 +41,8 @@ fn write_inputs(dir: &Path, inputs: &[CaseInput]) {
 }
 
 #[test]
-fn run_golden_placeholder() {
-    let base = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/golden/PLACEHOLDER_CASE");
+fn run_golden_simple_encrypt() {
+    let base = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/golden/simple-encrypt");
     let case_path = base.join("case.json");
     let data = fs::read_to_string(&case_path).unwrap();
     let case: Case = serde_json::from_str(&data).unwrap();
@@ -50,11 +50,19 @@ fn run_golden_placeholder() {
     let tmp = tempfile::tempdir().unwrap();
     write_inputs(tmp.path(), &case.inputs);
 
-    // For now, only validate harness plumbing
-    let _opts = case.options;
-    let _pwd = case.password;
-    let _hook = |_p: Progress| Control::Continue;
+    let input_path = tmp.path().join("input.txt");
+    let mut in_bytes = fs::read(&input_path).unwrap();
+    let mut enc = Vec::new();
+    let hook = |_p: Progress| Control::Continue;
+    encrypt(&mut in_bytes.as_slice(), &mut enc, &case.password, &case.options, hook).unwrap();
 
-    // TODO: call into APIs once implemented
-    assert!(tmp.path().exists());
+    // write to disk and read back to simulate file IO
+    let enc_path = tmp.path().join("input.txt.pcv");
+    fs::write(&enc_path, &enc).unwrap();
+
+    let mut dec = Vec::new();
+    let dopts = DecryptOptions::default();
+    let mut enc_in = enc.as_slice();
+    decrypt(&mut enc_in, &mut dec, &case.password, &dopts, hook).unwrap();
+    assert_eq!(dec, b"hello");
 }
