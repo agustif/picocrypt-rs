@@ -3,7 +3,10 @@
   "type": "group",
   "mode": "sequential",
   "tasks": [
-    { "id": "check-pending", "type": "shell", "cmd": "COUNT=$(gh pr list --repo agustif/picocrypt-rs --state open --json headRefName --jq '[.[] | select(.headRefName|startswith(\"agent/\"))] | length'); echo agent_pr_count=$COUNT; test $COUNT -gt ${N:-5} || exit 0" },
-    { "id": "run-review-merge", "type": "shell", "cmd": "./agent run --json tools/plan_review_merge.json" }
+    { "id": "check-pending", "type": "shell", "cmd": "COUNT=$(gh pr list --repo agustif/picocrypt-rs --state open --json headRefName --jq '[.[] | select(.headRefName|startswith(\"agent/\"))] | length'); echo agent_pr_count=$COUNT; test $COUNT -ge ${N:-5} || exit 0" },
+    { "id": "lock-orchestrator", "type": "shell", "cmd": "gh issue list --repo agustif/picocrypt-rs --state=open --label orchestrator-lock --json number --jq '.[0].number' | xargs -I{} echo {}", "cwd": "." },
+    { "id": "acquire-lock", "type": "shell", "cmd": "LOCK=$(gh issue create --repo agustif/picocrypt-rs --title 'orchestrator-lock' --body 'Lock to ensure single orchestrator run' --label orchestrator-lock || true); echo $LOCK;" },
+    { "id": "run-review-merge", "type": "shell", "cmd": "./agent run --json tools/plan_review_merge.json" },
+    { "id": "release-lock", "type": "shell", "cmd": "for n in $(gh issue list --repo agustif/picocrypt-rs --state=open --label orchestrator-lock --json number --jq '.[].number'); do gh issue close --repo agustif/picocrypt-rs $n || true; done" }
   ]
 }

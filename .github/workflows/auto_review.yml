@@ -10,18 +10,26 @@ on:
         required: false
         default: '5'
 
+concurrency:
+  group: agent-orchestrator
+  cancel-in-progress: false
+
 jobs:
   autoreview:
     runs-on: ubuntu-latest
     permissions:
       contents: write
       pull-requests: write
+      issues: write
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
 
       - name: Install gh
         uses: cli/gh-action@v2
