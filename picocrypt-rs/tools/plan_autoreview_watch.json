@@ -1,0 +1,9 @@
+{
+  "id": "auto-review-watch",
+  "type": "group",
+  "mode": "sequential",
+  "tasks": [
+    { "id": "check-pending", "type": "shell", "cmd": "COUNT=$(gh pr list --repo agustif/picocrypt-rs --state open --json headRefName --jq '[.[] | select(.headRefName|startswith(\"agent/\"))] | length'); echo agent_pr_count=$COUNT; test $COUNT -gt ${N:-5} || exit 0" },
+    { "id": "run-review-merge", "type": "shell", "cmd": "./agent run --json tools/plan_review_merge.json" }
+  ]
+}
