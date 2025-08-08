@@ -1,0 +1,1 @@
+{"name":"deniable","mode":"encrypt","password":"password","options":{"paranoid":false,"reed_solomon":false,"deniable":true,"comments":"","keyfiles":[],"keyfile_ordered":false,"profile":"CompatV1"},"inputs":[{"path":"input.txt","data":"hello"}],"expect":{}}

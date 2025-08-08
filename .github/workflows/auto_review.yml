@@ -10,18 +10,26 @@ on:
         required: false
         default: '5'
 
+concurrency:
+  group: agent-orchestrator
+  cancel-in-progress: false
+
 jobs:
   autoreview:
     runs-on: ubuntu-latest
     permissions:
       contents: write
       pull-requests: write
+      issues: write
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
 
       - name: Install gh
         uses: cli/gh-action@v2
@@ -30,21 +38,13 @@ jobs:
         run: |
           sudo apt-get update -y
           sudo apt-get install -y jq
-<<<<<<< HEAD:.github/workflows/auto_review.yml
           cargo build --locked
-=======
-          cargo build --manifest-path picocrypt-rs/Cargo.toml --locked
->>>>>>> origin-picors/main:picocrypt-rs/.github/workflows/auto_review.yml
         env:
           CARGO_TERM_COLOR: always
 
       - name: Run auto-review watch
         run: |
-<<<<<<< HEAD:.github/workflows/auto_review.yml
-
-=======
-          cd picocrypt-rs
->>>>>>> origin-picors/main:picocrypt-rs/.github/workflows/auto_review.yml
+          chmod +x ./agent || true
           export N=${{ github.event.inputs.threshold || 5 }}
           ./agent run --json tools/plan_autoreview_watch.json
         env:

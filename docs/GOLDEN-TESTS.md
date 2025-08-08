@@ -12,3 +12,24 @@ How it works:
 Environment:
 - `PICOCRYPT_GO=/path/to/Picocrypt` (CLI or wrapper)
 
+Directory layout
+```
+testdata/
+  golden/
+    simple-encrypt/
+      case.json
+      input.txt
+```
+
+Example `case.json`
+```json
+{
+  "name": "simple-encrypt",
+  "mode": "encrypt",
+  "password": "secret",
+  "options": { "paranoid": false, "reed_solomon": false, "deniable": false, "comments": "", "keyfiles": [], "keyfile_ordered": false, "profile": "CompatV1" },
+  "inputs": [{ "path": "input.txt" }],
+  "expect": { "outputs": [{ "path_suffix": ".pcv", "exists": true }] }
+}
+```
+
