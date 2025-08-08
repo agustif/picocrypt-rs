@@ -1,0 +1,43 @@
+name: Auto review and merge agent PRs
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+    inputs:
+      threshold:
+        description: 'Minimum number of agent PRs to trigger review'
+        required: false
+        default: '5'
+
+jobs:
+  autoreview:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install gh
+        uses: cli/gh-action@v2
+
+      - name: Prepare agent
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y jq
+          cargo build --manifest-path picocrypt-rs/Cargo.toml --locked
+        env:
+          CARGO_TERM_COLOR: always
+
+      - name: Run auto-review watch
+        run: |
+          cd picocrypt-rs
+          export N=${{ github.event.inputs.threshold || 5 }}
+          ./agent run --json tools/plan_autoreview_watch.json
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
