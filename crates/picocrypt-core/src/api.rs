@@ -118,6 +118,9 @@ pub fn encrypt<R: Read, W: Write, F: Fn(Progress) -> Control>(
     let mut cipher = XChaCha20::new((&ks.cipher_key).into(), (&hdr.xchacha_nonce).into());
     let mut buf = [0u8; 8192];
     let mut mac = HmacSha3_512::new_from_slice(&ks.mac_key).expect("mac key");
+    // Write provisional header (no MAC/tag yet)
+    let head = hdr.encode();
+    std::io::Write::write_all(dst, &head)?;
     loop {
         let n = std::io::Read::read(src, &mut buf)?;
         if n == 0 {
@@ -129,7 +132,7 @@ pub fn encrypt<R: Read, W: Write, F: Fn(Progress) -> Control>(
         std::io::Write::write_all(dst, chunk)?;
     }
     let tag = mac.finalize().into_bytes();
-    let _ = tag; // TODO: write tag/header properly
+    std::io::Write::write_all(dst, &tag)?;
     Ok(())
 }
 
@@ -149,25 +152,44 @@ pub fn decrypt<R: Read, W: Write, F: Fn(Progress) -> Control>(
     _opts: &DecryptOptions,
     _hook: F,
 ) -> Result<DecryptionInfo> {
-    let hdr = Header::default();
-    let ks = KeySchedule::derive(
-        password,
-        &hdr.argon2_salt,
-        &hdr.hkdf_salt,
-        Argon2Params::compat_v1_normal(),
-    );
+    // Read header
+    let mut head_fixed = [0u8; 13];
+    std::io::Read::read_exact(src, &mut head_fixed)?;
+    if &head_fixed[0..4] != b"PCV1" {
+        anyhow::bail!("bad magic");
+    }
+    let com_len = u32::from_be_bytes(head_fixed[9..13].try_into().unwrap()) as usize;
+    let mut rest = vec![0u8; com_len + 16 + 32 + 16 + 24 + 64 + 32];
+    std::io::Read::read_exact(src, &mut rest)?;
+    let mut all = Vec::with_capacity(13 + rest.len());
+    all.extend_from_slice(&head_fixed);
+    all.extend_from_slice(&rest);
+    let (hdr, _) = Header::decode(&all).map_err(|e| anyhow::anyhow!(e))?;
+    // Derive and decrypt
+    let ks = KeySchedule::derive(password, &hdr.argon2_salt, &hdr.hkdf_salt, Argon2Params::compat_v1_normal());
     let mut cipher = XChaCha20::new((&ks.cipher_key).into(), (&hdr.xchacha_nonce).into());
     let mut buf = [0u8; 8192];
     let mut mac = HmacSha3_512::new_from_slice(&ks.mac_key).expect("mac key");
+    // Stream until final 64B tag
+    let mut tail = Vec::new();
     loop {
         let n = std::io::Read::read(src, &mut buf)?;
         if n == 0 {
             break;
         }
-        let chunk = &mut buf[..n];
-        mac.update(chunk);
-        cipher.apply_keystream(chunk);
-        std::io::Write::write_all(dst, chunk)?;
+        tail.extend_from_slice(&buf[..n]);
+        if tail.len() > 64 {
+            let cutoff = tail.len() - 64;
+            let (data, keep) = tail.split_at(cutoff);
+            mac.update(data);
+            let mut data_owned = data.to_vec();
+            cipher.apply_keystream(&mut data_owned);
+            std::io::Write::write_all(dst, &data_owned)?;
+            tail = keep.to_vec();
+        }
     }
+    if tail.len() != 64 { anyhow::bail!("truncated: missing tag"); }
+    let calc = mac.finalize().into_bytes();
+    if calc.as_slice() != tail.as_slice() { anyhow::bail!("auth failed"); }
     Ok(DecryptionInfo::default())
 }

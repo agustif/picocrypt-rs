@@ -51,6 +51,8 @@ impl Header {
         buf.extend_from_slice(&self.hkdf_salt);
         buf.extend_from_slice(&self.serpent_iv);
         buf.extend_from_slice(&self.xchacha_nonce);
+        buf.extend_from_slice(&self.key_hash_sha3_512);
+        buf.extend_from_slice(&self.keyfile_hash_sha3_256);
         buf
     }
 
@@ -72,7 +74,7 @@ impl Header {
         off += 5;
         let len = u32::from_be_bytes(src[off..off+4].try_into().unwrap()) as usize;
         off += 4;
-        if src.len() < off + len + 16 + 32 + 16 + 24 { return Err("short header"); }
+        if src.len() < off + len + 16 + 32 + 16 + 24 + 64 + 32 { return Err("short header"); }
         let comments = String::from_utf8_lossy(&src[off..off+len]).to_string();
         off += len;
         let mut argon2_salt = [0u8; 16];
@@ -87,6 +89,12 @@ impl Header {
         let mut xchacha_nonce = [0u8; 24];
         xchacha_nonce.copy_from_slice(&src[off..off+24]);
         off += 24;
+        let mut key_hash_sha3_512 = [0u8; 64];
+        key_hash_sha3_512.copy_from_slice(&src[off..off+64]);
+        off += 64;
+        let mut keyfile_hash_sha3_256 = [0u8; 32];
+        keyfile_hash_sha3_256.copy_from_slice(&src[off..off+32]);
+        off += 32;
 
         let h = Header {
             version: "PCV1".to_string(),
@@ -96,6 +104,8 @@ impl Header {
             hkdf_salt,
             serpent_iv,
             xchacha_nonce,
+            key_hash_sha3_512,
+            keyfile_hash_sha3_256,
             ..Default::default()
         };
         Ok((h, off))
@@ -112,7 +122,7 @@ impl Header {
         r.read_exact(&mut fixed)?;
         if &fixed[0..4] != b"PCV1" { return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, "bad magic")); }
         let len = u32::from_be_bytes(fixed[9..13].try_into().unwrap()) as usize;
-        let mut rest = vec![0u8; len + 16 + 32 + 16 + 24];
+        let mut rest = vec![0u8; len + 16 + 32 + 16 + 24 + 64 + 32];
         r.read_exact(&mut rest)?;
         let mut buf = Vec::with_capacity(13 + rest.len());
         buf.extend_from_slice(&fixed);
