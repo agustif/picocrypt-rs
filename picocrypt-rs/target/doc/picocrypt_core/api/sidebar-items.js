@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"enum":["Profile"],"fn":["decrypt","encrypt"],"struct":["DecryptOptions","DecryptionInfo","EncryptOptions","SplitCfg","ZipOptions"]};
