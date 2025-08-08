@@ -6,6 +6,6 @@
     { "id": "branch", "type": "shell", "cmd": "BR=agent/core-kdf/$(date +%Y%m%d-%H%M%S); git checkout -b \"$BR\" || git checkout \"$BR\"" },
     { "id": "run", "type": "shell", "cmd": "./agent run --json tools/plan_kdf_hkdf.json" },
     { "id": "commit", "type": "shell", "cmd": "git add -A; if [ -n \"$(git status --porcelain)\" ]; then git commit -m 'chore(core-kdf): fmt/test updates via agent'; else echo 'No changes to commit'; fi" },
-    { "id": "push-pr", "type": "shell", "cmd": "if gh auth status >/dev/null 2>&1; then git push -u origin HEAD; gh pr create --title 'Agent: KDF/HKDF checks' --body 'Automated plan for KDF/HKDF checks (tests). If there are code edits, they were applied automatically.' --draft; else echo 'GitHub auth not configured; skipping PR creation.'; fi" }
+    { "id": "push-pr", "type": "shell", "cmd": "if gh auth status >/dev/null 2>&1; then git push -u origin-picors HEAD; gh pr create --repo agustif/picocrypt-rs --title 'Agent: KDF/HKDF checks' --body 'Automated plan for KDF/HKDF checks (tests). If there are code edits, they were applied automatically.' --draft; else echo 'GitHub auth not configured; skipping PR creation.'; fi" }
   ]
 }

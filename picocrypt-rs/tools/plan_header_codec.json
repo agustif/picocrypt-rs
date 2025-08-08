@@ -5,7 +5,10 @@
   "execution": "self",
   "tasks": [
     { "id": "fmt", "type": "shell", "cmd": "cargo fmt --all" },
+    { "id": "clippy", "type": "shell", "cmd": "cargo clippy -p picocrypt-core --all-targets -- -D warnings" },
+    { "id": "build", "type": "shell", "cmd": "cargo build -p picocrypt-core" },
     { "id": "tests-header", "type": "shell", "cmd": "cargo test -p picocrypt-core header -- --nocapture" },
-    { "id": "tests-header-any", "type": "shell", "cmd": "cargo test -p picocrypt-core -- --list | grep -i header || true" }
+    { "id": "tests-header-any", "type": "shell", "cmd": "cargo test -p picocrypt-core -- --list | grep -i header || true" },
+    { "id": "doc", "type": "shell", "cmd": "cargo doc -p picocrypt-core --no-deps" }
   ]
 }
