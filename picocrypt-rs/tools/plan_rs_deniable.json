@@ -4,7 +4,11 @@
   "mode": "sequential",
   "execution": "self",
   "tasks": [
+    { "id": "fmt", "type": "shell", "cmd": "cargo fmt --all" },
+    { "id": "clippy", "type": "shell", "cmd": "cargo clippy -p picocrypt-core --all-targets -- -D warnings" },
+    { "id": "build", "type": "shell", "cmd": "cargo build -p picocrypt-core" },
     { "id": "tests-rsdata", "type": "shell", "cmd": "cargo test -p picocrypt-core rs -- --nocapture" },
-    { "id": "tests-deniable", "type": "shell", "cmd": "cargo test -p picocrypt-core deniable -- --nocapture" }
+    { "id": "tests-deniable", "type": "shell", "cmd": "cargo test -p picocrypt-core deniable -- --nocapture" },
+    { "id": "doc", "type": "shell", "cmd": "cargo doc -p picocrypt-core --no-deps" }
   ]
 }

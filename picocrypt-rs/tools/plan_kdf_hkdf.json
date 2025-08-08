@@ -4,6 +4,10 @@
   "mode": "sequential",
   "execution": "self",
   "tasks": [
-    { "id": "tests-kdf", "type": "shell", "cmd": "cargo test -p picocrypt-core kdf -- --nocapture" }
+    { "id": "fmt", "type": "shell", "cmd": "cargo fmt --all" },
+    { "id": "clippy", "type": "shell", "cmd": "cargo clippy -p picocrypt-core --all-targets -- -D warnings" },
+    { "id": "build", "type": "shell", "cmd": "cargo build -p picocrypt-core" },
+    { "id": "tests-kdf", "type": "shell", "cmd": "cargo test -p picocrypt-core kdf -- --nocapture" },
+    { "id": "doc", "type": "shell", "cmd": "cargo doc -p picocrypt-core --no-deps" }
   ]
 }
