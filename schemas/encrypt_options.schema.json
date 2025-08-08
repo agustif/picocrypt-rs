@@ -2,19 +2,20 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://example.com/picocrypt/encrypt_options.schema.json",
   "title": "EncryptOptions",
+  "description": "Options that control encryption behavior for the CompatV1/Enhanced profiles.",
   "type": "object",
   "properties": {
-    "paranoid": { "type": "boolean" },
-    "reed_solomon": { "type": "boolean" },
-    "deniable": { "type": "boolean" },
-    "comments": { "type": "string", "maxLength": 99999 },
-    "keyfiles": { "type": "array", "items": { "type": "string" } },
-    "keyfile_ordered": { "type": "boolean" },
+    "paranoid": { "type": "boolean", "description": "If true, use paranoid cipher pipeline (Serpent-CTR + XChaCha20)." },
+    "reed_solomon": { "type": "boolean", "description": "Enable Reed–Solomon redundancy on data blocks." },
+    "deniable": { "type": "boolean", "description": "Wrap ciphertext in deniable layer (salt + nonce + stream)." },
+    "comments": { "type": "string", "maxLength": 99999, "description": "Optional user comments stored in header (unauthenticated)." },
+    "keyfiles": { "type": "array", "items": { "type": "string" }, "description": "Paths to keyfiles used for key derivation." },
+    "keyfile_ordered": { "type": "boolean", "description": "If true, combine keyfiles in order (SHA3 over concatenation). Otherwise unordered XOR of hashes." },
     "zip": {
       "type": ["object", "null"],
       "properties": {
-        "deflate": { "type": "boolean" },
-        "root": { "type": ["string", "null"] }
+        "deflate": { "type": "boolean", "description": "Compress inputs into a ZIP before encryption using DEFLATE." },
+        "root": { "type": ["string", "null"], "description": "Optional root path to place contents under within ZIP." }
       },
       "required": ["deflate"],
       "additionalProperties": false
@@ -22,12 +23,12 @@
     "split": {
       "type": ["object", "null"],
       "properties": {
-        "by_size_bytes": { "type": ["integer", "null"], "minimum": 1 },
-        "by_count": { "type": ["integer", "null"], "minimum": 1 }
+        "by_size_bytes": { "type": ["integer", "null"], "minimum": 1, "description": "Split output into parts of this maximum size (bytes)." },
+        "by_count": { "type": ["integer", "null"], "minimum": 1, "description": "Split output into this many parts (approx equally)." }
       },
       "additionalProperties": false
     },
-    "profile": { "enum": ["CompatV1", "Enhanced"] }
+    "profile": { "enum": ["CompatV1", "Enhanced"], "description": "On-disk compatibility profile." }
   },
   "required": ["paranoid", "reed_solomon", "deniable", "comments", "keyfiles", "keyfile_ordered", "profile"],
   "additionalProperties": false

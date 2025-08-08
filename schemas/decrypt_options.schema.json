@@ -2,12 +2,13 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://example.com/picocrypt/decrypt_options.schema.json",
   "title": "DecryptOptions",
+  "description": "Options that control decryption behavior and post-processing.",
   "type": "object",
   "properties": {
-    "force_decrypt": { "type": "boolean" },
-    "auto_unzip": { "type": "boolean" },
-    "same_level": { "type": "boolean" },
-    "fast_decode_first": { "type": "boolean" }
+    "force_decrypt": { "type": "boolean", "description": "Attempt decryption even if header checks are inconclusive." },
+    "auto_unzip": { "type": "boolean", "description": "If input was a zipped package, unzip after decrypt." },
+    "same_level": { "type": "boolean", "description": "Write outputs at the same directory level as inputs when applicable." },
+    "fast_decode_first": { "type": "boolean", "description": "Try fast RS repair path before slow repair." }
   },
   "required": ["force_decrypt", "auto_unzip", "same_level", "fast_decode_first"],
   "additionalProperties": false

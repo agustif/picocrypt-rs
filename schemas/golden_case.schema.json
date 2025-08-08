@@ -6,7 +6,7 @@
     "name": { "type": "string" },
     "mode": { "enum": ["encrypt", "decrypt"] },
     "password": { "type": "string" },
-    "options": { "$ref": "encrypt_options.schema.json" },
+    "options": { "description": "EncryptOptions or DecryptOptions depending on mode." },
     "inputs": {
       "type": "array",
       "items": {
@@ -46,6 +46,16 @@
       }
     }
   },
+  "allOf": [
+    {
+      "if": { "properties": { "mode": { "const": "encrypt" } } },
+      "then": { "properties": { "options": { "$ref": "encrypt_options.schema.json" } } }
+    },
+    {
+      "if": { "properties": { "mode": { "const": "decrypt" } } },
+      "then": { "properties": { "options": { "$ref": "decrypt_options.schema.json" } } }
+    }
+  ],
   "required": ["name", "mode", "password", "options", "inputs", "expect"],
   "additionalProperties": false
 }
