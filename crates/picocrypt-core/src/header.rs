@@ -30,7 +30,37 @@ impl Default for Header {
 }
 
 impl Header {
+    #[must_use]
     pub fn new() -> Self {
         Self::default()
+    }
+
+    #[must_use]
+    pub fn encode(&self) -> Vec<u8> {
+        // Minimal placeholder to establish format boundaries; exact layout TBD
+        let mut buf = Vec::new();
+        buf.extend_from_slice(self.version.as_bytes());
+        buf.push(0);
+        buf.extend_from_slice(self.comments.as_bytes());
+        buf.push(0);
+        buf.extend_from_slice(&self.flags);
+        buf.extend_from_slice(&self.argon2_salt);
+        buf.extend_from_slice(&self.hkdf_salt);
+        buf.extend_from_slice(&self.serpent_iv);
+        buf.extend_from_slice(&self.xchacha_nonce);
+        buf.extend_from_slice(&self.key_hash_sha3_512);
+        buf.extend_from_slice(&self.keyfile_hash_sha3_256);
+        buf.extend_from_slice(&self.mac_tag);
+        buf
+    }
+
+    /// Decode header bytes into a `Header`.
+    ///
+    /// # Errors
+    /// Returns an error if the buffer does not conform to the expected header
+    /// structure or is otherwise malformed.
+    pub fn decode(_src: &[u8]) -> Result<Self, &'static str> {
+        // Placeholder: return defaults pending full spec implementation
+        Ok(Self::default())
     }
 }

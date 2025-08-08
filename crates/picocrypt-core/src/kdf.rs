@@ -1,3 +1,4 @@
+#[derive(Debug, Clone, Copy)]
 pub struct Argon2Params {
     pub passes: u32,
     pub mem_bytes: u32,
@@ -5,6 +6,7 @@ pub struct Argon2Params {
 }
 
 impl Argon2Params {
+    #[must_use]
     pub fn compat_v1_normal() -> Self {
         Self {
             passes: 4,
@@ -12,6 +14,7 @@ impl Argon2Params {
             lanes: 4,
         }
     }
+    #[must_use]
     pub fn compat_v1_paranoid() -> Self {
         Self {
             passes: 8,

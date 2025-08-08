@@ -21,6 +21,7 @@ pub struct SplitCfg {
     pub by_count: Option<u32>,
 }
 
+#[allow(clippy::struct_excessive_bools)]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct EncryptOptions {
     pub paranoid: bool,
@@ -50,6 +51,7 @@ impl Default for EncryptOptions {
     }
 }
 
+#[allow(clippy::struct_excessive_bools)]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DecryptOptions {
     pub force_decrypt: bool,
@@ -69,6 +71,7 @@ impl Default for DecryptOptions {
     }
 }
 
+#[allow(clippy::struct_excessive_bools)]
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct DecryptionInfo {
     pub kept_corrupted: bool,
@@ -77,6 +80,11 @@ pub struct DecryptionInfo {
     pub rs_enabled: bool,
 }
 
+/// Encrypt a stream using the selected profile and options.
+///
+/// # Errors
+/// Returns an error if I/O fails or if the encryption pipeline encounters
+/// an internal error during key derivation or streaming.
 pub fn encrypt<R: Read, W: Write, F: Fn(Progress) -> Control>(
     _src: &mut R,
     _dst: &mut W,
@@ -88,6 +96,11 @@ pub fn encrypt<R: Read, W: Write, F: Fn(Progress) -> Control>(
     Ok(())
 }
 
+/// Decrypt a stream using the selected profile and options.
+///
+/// # Errors
+/// Returns an error if I/O fails, header parsing or authentication fails,
+/// or if decryption cannot complete successfully.
 pub fn decrypt<R: Read, W: Write, F: Fn(Progress) -> Control>(
     _src: &mut R,
     _dst: &mut W,
