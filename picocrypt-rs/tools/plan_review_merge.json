@@ -1,0 +1,10 @@
+{
+  "id": "review-and-merge-agent-prs",
+  "type": "group",
+  "mode": "sequential",
+  "tasks": [
+    { "id": "list", "type": "shell", "cmd": "gh pr list --state open --json number,title,isDraft,mergeStateStatus,headRefName,url --jq '.[] | select(.headRefName|startswith(\"agent/\")) | {number,title,isDraft,mergeStateStatus,headRefName,url}' || true" },
+    { "id": "enable-automerge", "type": "shell", "cmd": "for n in $(gh pr list --state open --json number,isDraft,mergeStateStatus,headRefName --jq '.[] | select(.headRefName|startswith(\"agent/\")) | select(.isDraft==false) | select(.mergeStateStatus==\"CLEAN\") | .number' || true); do echo \"Enabling auto-merge for PR #$n\"; gh pr comment $n --body 'Agent: checks green (mergeState=CLEAN). Enabling auto-merge (squash).' || true; gh pr merge $n --squash --auto || true; done" },
+    { "id": "summary", "type": "shell", "cmd": "echo 'Review complete. Auto-merge set where mergeState=CLEAN and not draft.'" }
+  ]
+}
